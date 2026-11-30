@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import Recurrence from '../models/Recurrence.js';
+import Task from '../models/Task.js';
+import protect from '../middleware/auth.js';
+const router=Router();router.use(protect);
+const atTime=(date,time)=>{const [h,m]=(time||'23:59').split(':').map(Number);const d=new Date(date);d.setHours(h,m,0,0);return d;};
+router.get('/',async(req,res)=>res.json({recurrences:await Recurrence.find({user:req.user._id,active:true}).sort({createdAt:-1})}));
+router.post('/',async(req,res)=>{try{const {title,description='',weekdays,startDate,endDate,deadlineTime='23:59',priority='medium',estimatedMinutes=45}=req.body;if(!title?.trim()||!weekdays?.length||!startDate||!endDate)return res.status(400).json({message:'Title, weekdays, start date and end date are required.'});const rule=await Recurrence.create({user:req.user._id,title,description,weekdays,startDate:new Date(startDate),endDate:new Date(endDate),deadlineTime,priority,estimatedMinutes});const cursor=new Date(startDate);cursor.setHours(0,0,0,0);const end=new Date(endDate);end.setHours(23,59,59,999);const tasks=[];for(let d=new Date(cursor);d<=end;d.setDate(d.getDate()+1)){if(weekdays.includes(d.getDay()))tasks.push({user:req.user._id,title,description,scheduledDate:new Date(d),deadline:atTime(d,deadlineTime),priority,estimatedMinutes,recurrenceId:rule._id});}if(tasks.length)await Task.insertMany(tasks);res.status(201).json({recurrence:rule,created:tasks.length});}catch(e){res.status(400).json({message:e.message});}});
+router.delete('/:id',async(req,res)=>{const rule=await Recurrence.findOneAndUpdate({_id:req.params.id,user:req.user._id},{active:false},{new:true});if(!rule)return res.status(404).json({message:'Schedule not found'});res.json({message:'Recurring schedule paused'});});
+export default router;

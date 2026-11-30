@@ -1,0 +1,3 @@
+import{Navigate,Route,Routes}from'react-router-dom';import{useAuth}from'./context/AuthContext';import Auth from'./pages/Auth';import Dashboard from'./pages/Dashboard';import Recurring from'./pages/Recurring';
+function Guard({children}){const{user}=useAuth();return user?children:<Navigate to="/login" replace/>}
+export default function App(){const{user}=useAuth();return <Routes><Route path="/login" element={user?<Navigate to="/" replace/>:<Auth/>}/><Route path="/" element={<Guard><Dashboard/></Guard>}/><Route path="/calendar" element={<Guard><Dashboard/></Guard>}/><Route path="/pinned" element={<Guard><Dashboard/></Guard>}/><Route path="/recurring" element={<Guard><Recurring/></Guard>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes>}
